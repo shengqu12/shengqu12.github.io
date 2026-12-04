@@ -1,242 +1,121 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Sheng Qu — Robot Perception & Social Navigation</title>
-<meta name="description" content="Sheng Qu — M.S. student at Carnegie Mellon University working on LiDAR-based human behavior sensing and socially compliant robot navigation. Seeking PhD positions in robotics, Fall 2027.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..600;1,8..60,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lounge Lighting — Live Demo</title>
+<meta name="description" content="12-778 course project at Carnegie Mellon University: reading an occupancy-controlled lighting system from the outside with low-cost PIR and photoresistor nodes. Live dashboard and results.">
+<script>
+  // ======= EDIT THESE when things move =======
+  const LIVE_URL = "https://sheng-linux.tail5f2901.ts.net:8443/"; // live lounge dashboard (Tailscale Funnel); "" = none
+  const PROBE_MS = 3000;                                          // liveness check timeout
+  const AUTO_REDIRECT = true;                                     // jump to the dashboard when it is up
+  // ===========================================
+  // Temporary landing page for the 12-778 demo. The regular homepage is at homepage.html.
+</script>
+<style>
+  :root { --red:#C41230; --ink:#111; --soft:#4a4a4a; --line:#d8d8d8; --paper:#fff; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink);
+         font-family: system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+         line-height:1.55; }
+  header { background:var(--red); color:#fff; padding:40px 20px 36px; }
+  .wrap { max-width:960px; margin:0 auto; padding:0 16px; }
+  header .kicker { font-size:.85rem; letter-spacing:.12em; text-transform:uppercase; opacity:.9; margin:0 0 10px; }
+  header h1 { margin:0 0 10px; font-size:clamp(1.7rem, 4.5vw, 2.6rem); line-height:1.15; }
+  header p { margin:0; font-size:1.05rem; max-width:720px; }
+  .status { margin:28px auto 8px; padding:20px 22px; border:2px solid var(--ink); }
+  .status strong { font-size:1.1rem; }
+  .btn { display:inline-block; margin-top:12px; padding:12px 20px; background:var(--red); color:#fff;
+         text-decoration:none; font-weight:700; }
+  .btn.secondary { background:#fff; color:var(--red); border:2px solid var(--red); margin-left:8px; }
+  h2 { color:var(--red); font-size:1.35rem; margin:40px 0 10px; padding-bottom:6px; border-bottom:3px solid var(--red); }
+  .rule { font-weight:700; border:2px solid var(--ink); padding:14px 16px; margin:14px 0; }
+  table { width:100%; border-collapse:collapse; font-size:.95rem; margin:10px 0; }
+  th, td { text-align:left; padding:8px 10px 8px 0; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { border-top:2px solid var(--ink); border-bottom:2px solid var(--ink); }
+  td.v { font-weight:700; white-space:nowrap; text-align:right; padding-right:16px; }
+  figure { margin:16px 0 8px; }
+  figure img { width:100%; height:auto; display:block; border:1px solid var(--line); }
+  figcaption { color:var(--soft); font-size:.9rem; margin-top:8px; }
+  .muted { color:var(--soft); font-size:.92rem; }
+  footer { margin:48px 0 32px; padding-top:14px; border-top:1px solid var(--ink); color:var(--soft); font-size:.9rem; }
+  footer a { color:var(--red); }
+  @media (max-width:560px) { .btn.secondary { margin-left:0; } }
+</style>
 </head>
 <body>
 
-<nav class="nav">
-  <a class="nav-name" href="#top">S.QU</a>
-  <div class="nav-links">
-    <a href="#research">Research</a>
-    <a href="#background">Background</a>
-    <a href="assets/cv.pdf" target="_blank" rel="noopener">CV</a>
-    <a href="https://github.com/shengqu12" target="_blank" rel="noopener">GitHub</a>
-    <a href="mailto:shengq@andrew.cmu.edu">Email</a>
-  </div>
-</nav>
-
-<!-- ============ HERO ============ -->
-<header class="hero" id="top">
-  <div class="hero-scan" aria-hidden="true">
-    <svg viewBox="0 0 560 560" xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <radialGradient id="fade" cx="50%" cy="50%" r="50%">
-          <stop offset="60%" stop-color="var(--scan)" stop-opacity="0.9"/>
-          <stop offset="100%" stop-color="var(--scan)" stop-opacity="0"/>
-        </radialGradient>
-      </defs>
-      <g class="scan-rings" stroke="var(--scan)" fill="none" stroke-dasharray="1.5 9">
-        <circle cx="280" cy="280" r="70"  stroke-opacity="0.55"/>
-        <circle cx="280" cy="280" r="120" stroke-opacity="0.45"/>
-        <circle cx="280" cy="280" r="170" stroke-opacity="0.35"/>
-        <circle cx="280" cy="280" r="220" stroke-opacity="0.25"/>
-        <circle cx="280" cy="280" r="268" stroke-opacity="0.15"/>
-      </g>
-      <g class="sweep">
-        <line x1="280" y1="280" x2="280" y2="8" stroke="url(#fade)" stroke-width="1.5"/>
-      </g>
-      <circle cx="280" cy="280" r="5" fill="var(--scan)"/>
-      <!-- tracked pedestrians -->
-      <g class="track" font-family="'IBM Plex Mono', monospace" font-size="11">
-        <rect x="352" y="176" width="34" height="34" fill="none" stroke="var(--signal)" stroke-width="1.5"/>
-        <text x="352" y="168" fill="var(--signal)">id:07</text>
-        <circle cx="369" cy="193" r="2.5" fill="var(--signal)"/>
-        <path d="M369 193 q-30 22 -46 58" stroke="var(--signal)" stroke-width="1" fill="none" stroke-dasharray="2 4" opacity="0.7"/>
-      </g>
-      <g class="track track-2" font-family="'IBM Plex Mono', monospace" font-size="11">
-        <rect x="156" y="330" width="34" height="34" fill="none" stroke="var(--scan)" stroke-width="1.5"/>
-        <text x="156" y="322" fill="var(--scan)">id:12</text>
-        <circle cx="173" cy="347" r="2.5" fill="var(--scan)"/>
-        <path d="M173 347 q42 -8 78 -34" stroke="var(--scan)" stroke-width="1" fill="none" stroke-dasharray="2 4" opacity="0.7"/>
-      </g>
-    </svg>
-  </div>
-
-  <div class="hero-inner">
-    <div class="hero-text">
-      <p class="eyebrow">Robot perception · Human behavior · Social navigation</p>
-      <h1>Sheng&nbsp;Qu</h1>
-      <p class="hero-role">M.S. student, Carnegie Mellon University<br>
-      <span class="hero-seeking"></span></p>
-      <p class="hero-bio">
-        I build sensing systems that measure how people actually behave in shared space,
-        and use that data to make robots move better among us. My current work centers on a
-        ceiling-mounted multi-LiDAR pipeline deployed in CMU's Hunt Library — a
-        privacy-preserving, occlusion-robust instrument for capturing real-world pedestrian
-        behavior — and on distilling vision-language-model judgments of social compliance
-        into reward models for navigation policies. My toolkit comes from an engineering
-        background: probabilistic modeling, optimal control, and physics-informed ML.
-      </p>
-      <div class="hero-actions">
-        <a class="btn btn-solid" href="#research">Research</a>
-        <a class="btn" href="assets/cv.pdf" target="_blank" rel="noopener">Curriculum vitae ↗</a>
-      </div>
-    </div>
-    <figure class="hero-photo">
-      <img src="assets/headshot.jpg" alt="Portrait of Sheng Qu" width="280" height="373">
-      <figcaption class="mono">Pittsburgh, PA · shengq@andrew.cmu.edu</figcaption>
-    </figure>
+<header>
+  <div class="wrap">
+    <p class="kicker">12-778 Sensors, Data, and Models · Carnegie Mellon University · Fall 2026</p>
+    <h1>Reading a Lighting Controller from the Outside</h1>
+    <p>Three low-cost PIR and photoresistor nodes in the CEE lounge, no access to the building system: can we recover the rule the occupancy-controlled lights follow, and watch it live?</p>
   </div>
 </header>
 
-<!-- ============ RESEARCH ============ -->
-<main>
-<section class="section" id="research">
-  <div class="section-head">
-    <h2>Research</h2>
-    <p class="section-sub">One thread: get real human behavior into the robot learning loop —
-    by measuring it in the world, and by modeling it in simulation.</p>
+<main class="wrap">
+
+  <div class="status" id="cta" aria-live="polite">
+    <strong>Checking whether the live dashboard is up…</strong>
   </div>
+  <p class="muted">The live dashboard runs during demo sessions. It updates about two minutes behind real time, because each node reports once per minute.</p>
 
-  <!-- Project 1 -->
-  <article class="project">
-    <div class="project-media project-media-double">
-      <img src="assets/lidar-scene.png" alt="Fused dual-LiDAR point cloud of an indoor scene, colored by height">
-      <img src="assets/lidar-tracking.png" alt="Detected and tracked pedestrians shown as 3D bounding boxes on the LiDAR ground grid">
-    </div>
-    <div class="project-body">
-      <p class="meta mono">
-        <span class="tag tag-active">Active</span>
-        Role — hardware bring-up &amp; algorithm design ·
-        With — Prof. Mario Bergés, Prof. Katherine Flanigan, Kieran (PhD) ·
-        NSF SAI #2425121
-      </p>
-      <h3>Overhead LiDAR sensing of social behavior in public space</h3>
-      <p>
-        Cameras in public space raise privacy problems; ground-level sensors lose people to
-        occlusion. Ceiling-mounted LiDAR avoids both — which makes it an unusually good
-        instrument for collecting the real-world pedestrian behavior data that social
-        navigation research is short on. I co-developed a full pipeline around this idea:
-        Livox MID-360 sensors on Jetson edge nodes, dual-LiDAR fusion via ICP calibration
-        into a common frame, statistical background removal, clustering-based person
-        detection, AB3DMOT-style multi-object tracking, and downstream encounter detection
-        between tracked individuals.
-      </p>
-      <p>
-        The fused two-node system is verified end to end; full deployment in the Hunt
-        Library congregation area is underway (July 2026). A finding worth knowing:
-        pretrained autonomous-driving detectors transfer poorly to overhead point-cloud
-        distributions, which is part of why this sensing geometry remains underexplored.
-      </p>
-      <p class="links mono">
-        <a href="https://github.com/shengqu12/Lidar_Social_Recognition" target="_blank" rel="noopener">Code ↗</a>
-      </p>
-    </div>
-  </article>
+  <h2>Main result</h2>
+  <p>In 29 nights the lights never went off between 6 and 10 minutes after the last motion we detected, and never less than 14 minutes after they came on.</p>
+  <div class="rule">lamp off ≥ max( lamp on + 14.0 min , last motion + 10.06 min )</div>
+  <table>
+    <thead><tr><th>Quantity</th><th style="text-align:right;padding-right:16px">Value</th><th>Sample and uncertainty</th></tr></thead>
+    <tbody>
+      <tr><td>Earliest lamp-off after last detected motion</td><td class="v">10.06 min</td><td>57 lamp-offs, 24 of 29 nights; none in 5.8–10.06 min; ±2 s</td></tr>
+      <tr><td>Shortest ON period</td><td class="v">14.0 min</td><td>78 ON periods; 42 lasted 14–15 min</td></tr>
+      <tr><td>Lamp-offs that follow the rule</td><td class="v">76 of 84</td><td>8 early (9.5 %; exact 95 % CI 4–18 %), unexplained</td></tr>
+      <tr><td>Lamp-ons not seen by our PIR</td><td class="v">35 %</td><td>28 of 80; 95 % CI 21–49 %</td></tr>
+    </tbody>
+  </table>
+  <figure>
+    <img src="lounge-assets/fig_controller_rule.png" alt="Left: histogram of minutes from the last PIR rise to lamp-off, with no events between 5.8 and 10.06 minutes. Right: ON duration against time from lamp-on to the last PIR rise, with points on or above the rule line." loading="lazy">
+    <figcaption><b>Figure 1.</b> Left: time from the last motion our PIR saw to lamp-off (n = 65 lamp-offs, 24 of 29 nights). Right: every ON period with an observed start (n = 78) lies on or above the rule line, except 6 early offs (×).</figcaption>
+  </figure>
 
-  <!-- Project 2 -->
-  <article class="project project-compact">
-    <div class="project-body">
-      <p class="meta mono">
-        <span class="tag tag-active">Active</span>
-        Role — pedestrian behavior modeling &amp; simulation realism · Team project
-      </p>
-      <h3>Socially compliant robot navigation in simulation</h3>
-      <p>
-        Ongoing team project on learning navigation policies that people would find
-        socially acceptable. My part is the pedestrian side of the simulator: modeling
-        personality variation, social group formations, and belief-state reasoning, so
-        that policies train against crowds that behave like real ones — narrowing the
-        sim-to-real gap. More details as the work matures.
-      </p>
-    </div>
-  </article>
+  <h2>One day of motion and light</h2>
+  <figure>
+    <img src="lounge-assets/fig_motion_light.png" alt="Wednesday 18 November 2026: light reading per minute at two nodes on top and PIR rises per minute below, with lamp-on periods shaded grey and a bracket marking 10.1 minutes from the last PIR rise to the 17:58 lamp-off." loading="lazy">
+    <figcaption><b>Figure 2.</b> Wednesday 18 Nov 2026 (local time). Top: light reading per minute at K03 (solid) and K01 (dashed). Bottom: K01 PIR rises per minute (n = 1,109). Grey: lamp on. Bracket: 10.1 min from the last PIR rise to the 17:58 lamp-off. PIR rises count sensor triggers, not people.</figcaption>
+  </figure>
 
-  <!-- Project 3 -->
-  <article class="project">
-    <div class="project-media">
-      <img src="assets/pinn-demo.png" alt="Quadrotor in MuJoCo tracking a circular reference trajectory under a visualized wind field">
-    </div>
-    <div class="project-body">
-      <p class="meta mono">
-        <span class="tag">Solo project</span>
-        Role — everything: model, controller, simulation, evaluation
-      </p>
-      <h3>PINN-augmented MPPI control for quadrotors in wind</h3>
-      <p>
-        A sampling-based controller is only as good as the dynamics model it rolls out.
-        I built a quadrotor control stack in MuJoCo that augments the nominal dynamics
-        with a residual physics-informed neural network trained to predict aerodynamic
-        disturbances, and feeds the learned model into GPU-parallelized MPPI. The result:
-        precise trajectory tracking under wind fields up to 8&nbsp;m/s, with motor dynamics
-        and drag modeled, against a nominal-MPPI baseline.
-      </p>
-      <p class="links mono">
-        <a href="https://github.com/shengqu12/PINN-based-MPPI-for-Quadrotors-under-Wind-Disturbance" target="_blank" rel="noopener">Code ↗</a>
-      </p>
-    </div>
-  </article>
-</section>
+  <h2>Limits</h2>
+  <p>Only one of the three PIR sensors gave usable data. We have no head counts or fixture wattage, so we report no occupancy accuracy, energy savings or false-trigger rate. The rule is established for night hours, and light is measured in uncalibrated ADC codes, not lux.</p>
 
-<!-- ============ BACKGROUND ============ -->
-<section class="section section-alt" id="background">
-  <div class="section-head">
-    <h2>Background</h2>
-    <p class="section-sub">Engineering roots, robotics trajectory.</p>
-  </div>
-
-  <div class="bg-grid">
-    <div class="bg-col">
-      <h4 class="mono bg-label">Education</h4>
-      <ul class="edu">
-        <li>
-          <strong>Carnegie Mellon University</strong>
-          <span>M.S., Civil &amp; Environmental Engineering · Dec 2026</span>
-          <span class="mono edu-note">GPA 3.91 / 4.0 · coursework concentrated in robotics &amp; ML</span>
-        </li>
-        <li>
-          <strong>Hohai University</strong>
-          <span>B.S., Environmental Science &amp; Engineering · 2025</span>
-          <span class="mono edu-note">GPA 4.14 / 5.0</span>
-        </li>
-        <li>
-          <strong>University of British Columbia</strong>
-          <span>Summer exchange, Jiangsu Provincial Scholarship</span>
-          <span class="mono edu-note">GPA 93 / 100</span>
-        </li>
-      </ul>
-    </div>
-    <div class="bg-col">
-      <h4 class="mono bg-label">Selected coursework — CMU</h4>
-      <ul class="course-list">
-        <li>Computer Vision <span class="mono">16-720</span></li>
-        <li>Optimal Control &amp; Reinforcement Learning <span class="mono">16-745</span></li>
-        <li>Physics-Informed Machine Learning<span class="mono">12-787</span></li>
-        <li>Digital Twins &amp; AI Predictive Analytics<span class="mono">12-831</span></li>
-      </ul>
-      <h4 class="mono bg-label">Fall 2026</h4>
-      <ul class="course-list">
-        <li>Deep Reinforcement Learning &amp; Control <span class="mono">10-703</span></li>
-        <li>Introduction to Robot Learning <span class="mono">16-831</span></li>
-        <li>Visual Learning &amp; Recognition <span class="mono">16-824</span></li>
-        <li>Robot Software Introduction <span class="mono">16-709</span></li>
-      </ul>
-    </div>
-  </div>
-</section>
-
-<!-- ============ CONTACT ============ -->
-<footer class="footer" id="contact">
-  <div class="footer-inner">
-    <p class="footer-big">If you work on social navigation, human behavior modeling,
-    or legged robots — I'd like to hear from you.</p>
-    <p class="mono footer-links">
-      <a href="mailto:shengq@andrew.cmu.edu">shengq@andrew.cmu.edu</a> ·
-      <a href="https://github.com/shengqu12" target="_blank" rel="noopener">github.com/shengqu12</a> ·
-      <a href="https://www.linkedin.com/in/shengqu12123/" target="_blank" rel="noopener">linkedin</a>
-    </p>
-    <p class="mono footer-fine">© 2026 Sheng Qu · Pittsburgh, PA</p>
-  </div>
-</footer>
+  <footer>
+    12-778 course project, Department of Civil and Environmental Engineering, Carnegie Mellon University · Data 2–30 Nov 2026.<br>
+    <a href="homepage.html">Sheng Qu’s homepage →</a>
+  </footer>
 </main>
 
+<script>
+  (async () => {
+    const cta = document.getElementById('cta');
+    const home = ' <a class="btn secondary" href="homepage.html">Sheng Qu’s homepage</a>';
+    if (!LIVE_URL) {
+      cta.innerHTML = '<strong>The live dashboard is not online right now.</strong> The results are below.' + home;
+      return;
+    }
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), PROBE_MS);
+    try {
+      await fetch(LIVE_URL, { mode: 'no-cors', cache: 'no-store', signal: ctl.signal });
+      clearTimeout(t);
+      cta.innerHTML = '<strong>The live dashboard is up.</strong>' +
+        (AUTO_REDIRECT ? ' Taking you there…' : '') +
+        '<br><a class="btn" href="' + LIVE_URL + '">Open the live dashboard</a>' + home;
+      if (AUTO_REDIRECT) location.replace(LIVE_URL);
+    } catch (e) {
+      clearTimeout(t);
+      cta.innerHTML = '<strong>The live dashboard is offline right now.</strong> It runs during demo sessions; the results are below.' +
+        '<br><a class="btn" href="' + LIVE_URL + '">Try anyway</a>' + home;
+    }
+  })();
+</script>
 </body>
 </html>
